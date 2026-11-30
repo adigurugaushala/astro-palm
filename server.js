@@ -962,12 +962,14 @@ function buildApi(store, { gateway = createCashfree(CASHFREE) } = {}) {
       const origin = siteOrigin(req);
       const content = await getContent(store);
       const pages = [
-        ['/', '1.0', 'weekly', null, ['/assets/hero_palm_art_clean.jpg']],
-        ['/about', '0.8', 'monthly'], ['/services', '0.9', 'weekly'],
-        ['/reiki-healing', '0.9', 'monthly'], ['/courses', '0.8', 'weekly'], ['/resources', '0.8', 'weekly'],
+        ['/', '1.0', 'weekly', null, ['/assets/hero_palm_art_clean.jpg', '/assets/hero_palm_fg_clean.webp']],
+        ['/about', '0.8', 'monthly', null, ['/assets/adiguru_swamiji_portrait.jpg']],
+        ['/services', '0.9', 'weekly', null, ['/assets/svc/palmistry.webp', '/assets/svc/astro-palmistry.webp', '/assets/svc/puja.webp', '/assets/svc/japa.webp']],
+        ['/reiki-healing', '0.9', 'monthly'], ['/courses', '0.8', 'weekly', null, ['/assets/svc/course-palmistry.webp']],
+        ['/resources', '0.8', 'weekly'],
         ['/faqs', '0.6', 'monthly'], ['/contact', '0.7', 'monthly'],
-        ['/palmistry', '0.7', 'monthly', null, ['/assets/svc/palm-reading-life-heart-head-fate-lines.webp']],
-        ['/mantras', '0.6', 'monthly'], ['/book/consultation', '0.7', 'monthly'], ['/book/pooja', '0.7', 'monthly'],
+        ['/palmistry', '0.7', 'monthly', null, ['/assets/svc/palm-reading-life-heart-head-fate-lines.webp', '/assets/svc/palmistry-one-to-one-consultation.webp']],
+        ['/mantras', '0.6', 'monthly'], ['/book/consultation', '0.7', 'monthly'], ['/book/pooja', '0.7', 'monthly', null, ['/assets/pooja_hero_kalash.jpg']],
         ['/disclaimer', '0.5', 'yearly'], ['/privacy-policy', '0.4', 'yearly'], ['/terms', '0.4', 'yearly'],
         ['/cancellation-refund-policy', '0.4', 'yearly'], ['/consent-policy', '0.4', 'yearly'], ['/grievance', '0.4', 'yearly']
       ];
@@ -2845,7 +2847,7 @@ const seoLib = require('./seo.js');
  * from the same module, as the visitor moves around.
  */
 /** Adds ?v=<content hash> to the page's own scripts and stylesheets, so a
- *  browser holding an older copy (they are cached for an hour) fetches the
+ *  browser holding an older copy (immutable-cached for a year) fetches the
  *  new one as soon as a deployment changes the file. */
 let assetVersion = null;
 function stampAssets(html) {
@@ -2930,10 +2932,18 @@ function serveStatic(req, res, pathname, store) {
       return res.end('404 Not Found');
     }
     const ext = path.extname(fullPath).toLowerCase();
+    // Versioned assets (?v=<hash>) are content-addressed: the URL changes
+    // whenever the file does, so the browser can keep them for a year.
+    const url = new URL(req.url, 'http://localhost');
+    const versioned = url.searchParams.has('v');
+    const cacheControl =
+      ext === '.html' || fullPath.endsWith('mantras-data.js') ? 'no-cache'
+      : versioned ? 'public, max-age=31536000, immutable'
+      : 'public, max-age=86400';
     const headers = {
       'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
       'X-Content-Type-Options': 'nosniff',
-      'Cache-Control': ext === '.html' || fullPath.endsWith('mantras-data.js') ? 'no-cache' : 'public, max-age=3600'
+      'Cache-Control': cacheControl
     };
     if (ext === '.html') {
       headers['Cross-Origin-Opener-Policy'] = 'same-origin-allow-popups';
