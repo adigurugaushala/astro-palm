@@ -189,7 +189,9 @@
         description: 'Palmistry, Vedic astrology, japa and mantra, pooja sevas, pitru services, muhurta, Reiki and spiritual guidance with Guruji.'
       };
       case 'service-category': return cat ? {
-        title: cat.title, description: cat.intro || ('Services for ' + cat.title + ' with Guruji.')
+        title: cat.title,
+        description: cat.intro || ('Services for ' + cat.title + ' with Guruji.'),
+        image: cat.image
       } : null;
       case 'service-detail': return s ? {
         title: s.title,
@@ -344,6 +346,31 @@
     if (social.length) org.sameAs = social;
 
     var graph = [org];
+
+    // If the address is present, add LocalBusiness that shares the Organization's
+    // @id so Google treats them as the same entity. Without the address this is
+    // skipped — Google rejects a LocalBusiness that cannot be placed on a map.
+    if (addr) {
+      var local = {
+        '@type': 'LocalBusiness',
+        '@id': orgId,
+        name: st.brand || BRAND,
+        url: absolute(origin, '/'),
+        address: addr,
+        image: [absolute(origin, LOGO), absolute(origin, DEFAULT_IMAGE)],
+        priceRange: 'INR'
+      };
+      if (st.email) local.email = st.email;
+      if (st.phone) local.telephone = st.phone;
+      if (org.openingHoursSpecification) local.openingHoursSpecification = org.openingHoursSpecification;
+      if (org.sameAs) local.sameAs = org.sameAs;
+      if (st.mapUrl) local.hasMap = st.mapUrl;
+      // Tell Google the business serves customers from India plus online.
+      local.areaServed = { '@type': 'Country', name: 'India' };
+      // Use the first paragraph of the About intro as the description, if there.
+      if (about.intro) local.description = clamp(about.intro, 300);
+      graph.push(local);
+    }
 
     if (pageId === 'home') {
       graph.push({
@@ -630,12 +657,102 @@
         return x.category === sc.id && x.published !== false;
       }).slice(0, 24).forEach(function (x) { related.push(['/services/' + x.slug, x.title]); });
 
+    } else if (seo.pageId === 'home') {
+      trail = [['Home']];
+      head = (c.settings && c.settings.brand) || BRAND;
+      body = 'Palm analysis, Kundali analysis and the combined Astro-Palmistry Correlation with Guruji, alongside Reiki healing, pooja sevas, courses and a library of mantras.';
+      (c.services || []).filter(function (x) { return x.core && x.published !== false; }).slice(0, 8)
+        .forEach(function (x) { related.push(['/services/' + x.slug, x.title]); });
+
+    } else if (seo.pageId === 'about') {
+      var a = c.about || {};
+      trail = [['Home', '/'], ['About']];
+      head = a.name ? ('About ' + a.name) : 'About Guruji';
+      body = plain(a.intro);
+      (a.highlights || []).slice(0, 8).forEach(function (h) { facts.push(plain(h)); });
+
+    } else if (seo.pageId === 'services') {
+      trail = [['Home', '/'], ['Services']];
+      head = 'Services';
+      body = 'Palmistry, Vedic astrology, japa and mantra, pooja sevas, pitru services, muhurta, Reiki and spiritual guidance with Guruji.';
+      (c.serviceCategories || []).slice(0, 12)
+        .forEach(function (x) { related.push([x.link || ('/services/category/' + x.id), x.title]); });
+
+    } else if (seo.pageId === 'reiki') {
+      trail = [['Home', '/'], ['Reiki Healing']];
+      head = 'Reiki Healing';
+      body = 'In-person sessions at Adiguru Wellness Centre and distance Reiki, offered for relaxation and a sense of balance alongside medical care.';
+
+    } else if (seo.pageId === 'courses') {
+      trail = [['Home', '/'], ['Courses']];
+      head = 'Courses';
+      body = 'Learn palmistry and Reiki with Guruji — foundational to advanced study of Hasta Samudrika Shastra, and Reiki Levels 1 to 3.';
+      (c.courses || []).filter(function (x) { return x.published !== false; }).slice(0, 12)
+        .forEach(function (x) { related.push(['/courses/' + x.slug, x.title]); });
+
+    } else if (seo.pageId === 'resources') {
+      trail = [['Home', '/'], ['Resources']];
+      head = 'Resources & Articles';
+      body = 'Articles and guides on palmistry, Vedic astrology, Reiki, mantras, rituals and meditation, written by Guruji.';
+      (c.articles || []).filter(function (x) { return x.published !== false; }).slice(0, 12)
+        .forEach(function (x) { related.push(['/resources/' + x.slug, x.title]); });
+
+    } else if (seo.pageId === 'faqs') {
+      trail = [['Home', '/'], ['FAQs']];
+      head = 'Frequently Asked Questions';
+      body = 'Answers about palm readings, Kundali analysis, Reiki, pooja sevas, courses, booking a consultation and payment.';
+      // Three FAQs in the body — enough for a snippet, not so many it crowds the page.
+      (c.faqCategories || []).reduce(function (all, group) {
+        return all.concat(group.items || []);
+      }, []).slice(0, 3).forEach(function (qa) {
+        facts.push(plain(qa[0]) + ' — ' + plain(qa[1]).slice(0, 160));
+      });
+
+    } else if (seo.pageId === 'contact') {
+      var st = c.settings || {};
+      trail = [['Home', '/'], ['Contact']];
+      head = 'Contact & Enquiries';
+      body = 'Send an enquiry to Guruji, or reach the Adiguru Wellness Centre in Uppal, Hyderabad.';
+      if (st.phone) facts.push('Phone: ' + plain(st.phone));
+      if (st.whatsapp) facts.push('WhatsApp: ' + plain(st.whatsapp));
+      if (st.email) facts.push('Email: ' + plain(st.email));
+      if (st.address) facts.push(plain(st.address));
+
+    } else if (seo.pageId === 'palmistry') {
+      trail = [['Home', '/'], ['Palmistry Guide']];
+      head = 'Palmistry Guide';
+      body = 'Hand shapes, the major and minor lines, the mounts and the fingers explained — a plain guide to reading a hand.';
+
+    } else if (seo.pageId === 'mantras') {
+      trail = [['Home', '/'], ['Mantras & Stotras']];
+      head = 'Mantras & Stotras';
+      body = 'A library of mantras and stotras with their meaning, the occasion for each and guidance on how they are chanted.';
+
+    } else if (seo.pageId === 'book-consultation') {
+      trail = [['Home', '/'], ['Book a Consultation']];
+      head = 'Book a Consultation';
+      body = 'Book a Detailed Palm Analysis, a Comprehensive Kundali Analysis or the combined Astro-Palmistry Correlation with Guruji Palmistry.';
+
+    } else if (seo.pageId === 'book-pooja') {
+      trail = [['Home', '/'], ['Book a Pooja Seva']];
+      head = 'Book a Pooja Seva';
+      body = 'Request a pooja or homam performed with Sankalpa in your name, on a date and time that suits you, with prasadam sent to your home.';
+
+    } else if (seo.pageId === 'policy') {
+      var pol = (c.policies || {})[p.policy];
+      if (!pol) return '';
+      trail = [['Home', '/'], [pol.title]];
+      head = pol.title;
+      body = plain(pol.body || pol.intro);
+
     } else {
       return '';
     }
 
     var html = '<nav aria-label="Breadcrumb"><ol>'
-      + trail.map(function (t) { return '<li>' + link(t[1], t[0]) + '</li>'; }).join('')
+      + trail.map(function (t) {
+          return '<li>' + (t[1] ? link(t[1], t[0]) : e(t[0])) + '</li>';
+        }).join('')
       + '<li>' + e(head) + '</li></ol></nav>'
       + '<h1>' + e(head) + '</h1>';
     if (body) html += '<p>' + e(clamp(body, 1200)) + '</p>';

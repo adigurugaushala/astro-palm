@@ -3,10 +3,17 @@
   "short_name": "Guruji",
   "description": "Palmistry, Vedic astrology, Reiki healing and puja seva with Guruji.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#3b0d14",
-  "theme_color": "#3b0d14",
+  "background_color": "#1c0d0f",
+  "theme_color": "#1c0d0f",
+  "lang": "en-IN",
+  "categories": ["lifestyle", "spiritual", "wellness"],
   "icons": [
-    { "src": "/assets/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "/assets/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
   ]
 }

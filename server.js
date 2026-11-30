@@ -2878,15 +2878,23 @@ async function sendPage(req, res, status, store, pathname) {
     const head = seoLib.renderHead(seo, { verification: process.env.GOOGLE_SITE_VERIFICATION || '' });
     html = html.replace(/<!-- seo:start[\s\S]*?seo:end -->/, '  ' + head);
 
-    // The body of a detail page, for crawlers that do not run JavaScript.
-    // The app overwrites this container wholesale when it starts, so nothing
-    // is shown twice; the panel is unhidden because text inside a hidden
-    // element carries little weight.
+    // The body of a page, for crawlers that do not run JavaScript. The app
+    // overwrites this container wholesale when it starts, so nothing is shown
+    // twice; the panel is unhidden because text inside a hidden element
+    // carries little weight. Every OTHER #page-* div is hidden inline so a
+    // crawler that ignores CSS does not see every page's content on every URL
+    // (a duplicate-content signal that was masking the real page).
     const body = seoLib.renderBody(seo, content);
-    if (body) {
-      const open = new RegExp('<div id="page-' + seo.pageId + '"([^>]*)>');
-      html = html.replace(open, function (tag, attrs) {
-        return '<div id="page-' + seo.pageId + '"' + attrs.replace(/\bhidden\b/, '') + '>' + body;
+    if (seo && seo.pageId) {
+      html = html.replace(/<div id="page-([a-z-]+)"([^>]*)>/g, function (tag, pid, attrs) {
+        if (pid === seo.pageId) {
+          const cleaned = attrs.replace(/\bhidden\b/, '');
+          return '<div id="page-' + pid + '"' + cleaned + '>' + (body || '');
+        }
+        // Hide the rest from non-JS crawlers; the app un-hides it when the
+        // visitor navigates to that page.
+        if (/\bhidden\b/.test(attrs)) return tag;
+        return '<div id="page-' + pid + '"' + attrs + ' hidden aria-hidden="true">';
       });
     }
   } catch (e) {

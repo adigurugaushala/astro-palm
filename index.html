@@ -267,8 +267,12 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js" defer></script>
   <!-- jsPDF (356 KB) is fetched only when someone downloads a report: see app.js -->
 
+  <!-- Icons: SVG first for modern browsers, then multi-size .ico for older ones,
+       and a PNG apple-touch-icon so iOS renders a crisp Home Screen tile. -->
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/assets/favicon.svg">
+  <link rel="icon" href="/assets/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="mask-icon" href="/assets/favicon.svg" color="#1c0d0f">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#3b0d14">
   <link rel="stylesheet" href="/styles.css">
