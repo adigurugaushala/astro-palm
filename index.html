@@ -94,13 +94,18 @@
     <style>#guruji-loader { display: none !important; }</style>
   </noscript>
 
+  <!-- Preload the hero image so the LCP element starts fetching immediately -->
+  <link rel="preload" as="image" href="/assets/hero_palm_art_clean.jpg" fetchpriority="high">
+
   <!-- Fonts: one request for every family the site uses -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400;1,700&family=Noto+Serif+Devanagari:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
 
-  <!-- Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Icons — loaded asynchronously to avoid render-blocking (910ms saving).
+       The print→all swap is the standard pattern for non-critical CSS. -->
+  <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
 
   <!-- Tailwind, built from tailwind.config.js by `npm run build:css`.
        It used to come from the Play CDN, which shipped a compiler to the
@@ -618,7 +623,7 @@
       <section class="relative overflow-hidden flex flex-col xl:block bg-gradient-to-r from-night via-[#1e0f0b] to-night border-b border-night-line">
         <!-- Artwork: right side on desktop, below the copy on mobile -->
         <div class="hero-art hero-stage pointer-events-none order-last relative h-[300px] sm:h-[400px] xl:h-auto xl:absolute xl:inset-y-0 xl:right-0 xl:w-[60%] 2xl:w-[62%]" aria-hidden="true">
-          <img src="/assets/hero_palm_art_clean.jpg" alt="An open palm with the major lines highlighted, set against a mandala" class="hero-layer" fetchpriority="high">
+          <img src="/assets/hero_palm_art_clean.jpg" alt="An open palm with the major lines highlighted, set against a mandala" class="hero-layer" fetchpriority="high" width="978" height="456" decoding="async">
           <!-- Zodiac wheel: sits between the background and the hand -->
           <div class="hero-wheel">
             <div class="hero-wheel__glow"></div>
@@ -634,7 +639,7 @@
               </g>
             </svg>
           </div>
-          <img src="/assets/hero_palm_fg_clean.webp" alt="" class="hero-layer">
+          <img src="/assets/hero_palm_fg_clean.webp" alt="" class="hero-layer" decoding="async">
           <!-- Palm labels: drawn on top so each name points at the correct line or mount -->
           <svg class="hero-labels" viewBox="0 0 978 456" aria-hidden="true" focusable="false">
             <g class="hl"><polyline points="173,155 240,155 357,230"/><circle class="hl-dot" cx="357" cy="230" r="3.2"/><circle class="hl-end" cx="173" cy="155" r="1.8"/><text x="238" y="150" text-anchor="end">Sun Line</text></g>
@@ -852,8 +857,8 @@
       <!-- WHAT YOU'LL EXPLORE                                              -->
       <!-- ================================================================ -->
       <section id="overview-explore-section" class="relative bg-[#fbf1e4] py-16 sm:py-20 overflow-hidden">
-        <img src="/assets/mandala_left.png" alt="" aria-hidden="true" class="mandala-ornament mandala-left hidden md:block absolute left-0 top-1/2 -translate-y-1/2 w-[160px] h-[333px] pointer-events-none">
-        <img src="/assets/mandala_right.png" alt="" aria-hidden="true" class="mandala-ornament mandala-right hidden md:block absolute right-0 top-1/2 -translate-y-1/2 w-[160px] h-[333px] pointer-events-none">
+        <img src="/assets/mandala_left.png" alt="" aria-hidden="true" class="mandala-ornament mandala-left hidden md:block absolute left-0 top-1/2 -translate-y-1/2 w-[160px] h-[333px] pointer-events-none" loading="lazy" width="160" height="333">
+        <img src="/assets/mandala_right.png" alt="" aria-hidden="true" class="mandala-ornament mandala-right hidden md:block absolute right-0 top-1/2 -translate-y-1/2 w-[160px] h-[333px] pointer-events-none" loading="lazy" width="160" height="333">
 
         <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="text-center mb-10 sm:mb-12">
@@ -1251,7 +1256,7 @@
 
       <!-- Hero: kalash artwork on the right, title on the left -->
       <section class="booking-hero booking-hero--pooja" aria-labelledby="pooja-title">
-        <img src="/assets/pooja_hero_kalash.jpg" alt="A brass kalash and lamp set for a puja" class="booking-hero__art" fetchpriority="high">
+        <img src="/assets/pooja_hero_kalash.jpg" alt="A brass kalash and lamp set for a puja" class="booking-hero__art" loading="lazy" decoding="async">
         <div class="booking-hero__shade" aria-hidden="true"></div>
         <div class="booking-wrap relative z-10">
           <div class="booking-hero__copy">
@@ -1502,7 +1507,7 @@
 
       <!-- Hero: temple gopuram on the right, title on the left -->
       <section class="booking-hero booking-hero--temple" aria-labelledby="consult-title">
-        <img src="/assets/temple_hero_gopuram.jpg" alt="A South Indian temple gopuram" class="booking-hero__art" fetchpriority="high">
+        <img src="/assets/temple_hero_gopuram.jpg" alt="A South Indian temple gopuram" class="booking-hero__art" loading="lazy" decoding="async">
         <div class="booking-hero__shade" aria-hidden="true"></div>
         <div class="booking-wrap relative z-10">
           <div class="booking-hero__copy">
@@ -1902,7 +1907,7 @@
             <div class="border border-line p-3 rounded-xl flex flex-col justify-between text-center bg-paper hover:border-amber-400 transition group">
               <div>
                 <div class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-black/5 mb-2 relative">
-                  <img src="/assets/hand_guide_2_left.jpg" alt="Example photo: left palm" class="w-full h-full object-cover">
+                  <img src="/assets/hand_guide_2_left.jpg" alt="Example photo: left palm" class="w-full h-full object-cover" loading="lazy">
                   <div class="absolute bottom-1 right-1 bg-black/60 text-white text-2xs px-1.5 py-0.5 rounded">Guide</div>
                 </div>
                 <h4 class="font-bold text-xs text-ink">1. Left Palm (Required)</h4>
@@ -1934,7 +1939,7 @@
             <div class="border border-line p-3 rounded-xl flex flex-col justify-between text-center bg-paper hover:border-amber-400 transition group">
               <div>
                 <div class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-black/5 mb-2 relative">
-                  <img src="/assets/hand_guide_3_right.jpg" alt="Example photo: right palm" class="w-full h-full object-cover">
+                  <img src="/assets/hand_guide_3_right.jpg" alt="Example photo: right palm" class="w-full h-full object-cover" loading="lazy">
                   <div class="absolute bottom-1 right-1 bg-black/60 text-white text-2xs px-1.5 py-0.5 rounded">Guide</div>
                 </div>
                 <h4 class="font-bold text-xs text-ink">2. Right Palm (Required)</h4>
@@ -1966,7 +1971,7 @@
             <div class="border border-line p-3 rounded-xl flex flex-col justify-between text-center bg-paper hover:border-amber-400 transition group">
               <div>
                 <div class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-black/5 mb-2 relative">
-                  <img src="/assets/hand_guide_side.svg" alt="Example photo: side of the palm" class="w-full h-full object-cover">
+                  <img src="/assets/hand_guide_side.svg" alt="Example photo: side of the palm" class="w-full h-full object-cover" loading="lazy">
                   <div class="absolute bottom-1 right-1 bg-black/60 text-white text-2xs px-1.5 py-0.5 rounded">Guide</div>
                 </div>
                 <h4 class="font-bold text-xs text-ink">3. Side of the Palm (Required)</h4>
@@ -1998,7 +2003,7 @@
             <div class="border border-line p-3 rounded-xl flex flex-col justify-between text-center bg-paper hover:border-amber-400 transition group">
               <div>
                 <div class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-black/5 mb-2 relative">
-                  <img src="/assets/hand_guide_5_back.jpg" alt="Example photo: back of hands" class="w-full h-full object-cover">
+                  <img src="/assets/hand_guide_5_back.jpg" alt="Example photo: back of hands" class="w-full h-full object-cover" loading="lazy">
                   <div class="absolute bottom-1 right-1 bg-black/60 text-white text-2xs px-1.5 py-0.5 rounded">Guide</div>
                 </div>
                 <h4 class="font-bold text-xs text-ink">4. Back of Hands (Optional)</h4>
