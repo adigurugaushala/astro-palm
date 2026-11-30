@@ -2878,24 +2878,13 @@ async function sendPage(req, res, status, store, pathname) {
     const head = seoLib.renderHead(seo, { verification: process.env.GOOGLE_SITE_VERIFICATION || '' });
     html = html.replace(/<!-- seo:start[\s\S]*?seo:end -->/, '  ' + head);
 
-    // The body of a page, for crawlers that do not run JavaScript. The app
-    // overwrites this container wholesale when it starts, so nothing is shown
-    // twice; the panel is unhidden because text inside a hidden element
-    // carries little weight. Every OTHER #page-* div is hidden inline so a
-    // crawler that ignores CSS does not see every page's content on every URL
-    // (a duplicate-content signal that was masking the real page).
+    // The body of a page, for crawlers that do not run JavaScript. See
+    // rewritePageDivs() in seo.js — it handles the HTML attribute parsing
+    // (distinguishing a 'hidden' class token from the boolean `hidden` attr)
+    // and the active/inactive split with regression tests in test/seo.test.js.
     const body = seoLib.renderBody(seo, content);
     if (seo && seo.pageId) {
-      html = html.replace(/<div id="page-([a-z-]+)"([^>]*)>/g, function (tag, pid, attrs) {
-        if (pid === seo.pageId) {
-          const cleaned = attrs.replace(/\bhidden\b/, '');
-          return '<div id="page-' + pid + '"' + cleaned + '>' + (body || '');
-        }
-        // Hide the rest from non-JS crawlers; the app un-hides it when the
-        // visitor navigates to that page.
-        if (/\bhidden\b/.test(attrs)) return tag;
-        return '<div id="page-' + pid + '"' + attrs + ' hidden aria-hidden="true">';
-      });
+      html = seoLib.rewritePageDivs(html, seo.pageId, body);
     }
   } catch (e) {
     // The page matters more than its tags: send it with the fallback head.
@@ -2974,6 +2963,26 @@ function createHandler(store, { serveFiles = true, gateway } = {}) {
     } catch (e) {
       res.writeHead(400, { 'Content-Type': 'text/plain' });
       return res.end('400 Bad Request');
+    }
+
+    // Send the non-canonical hostname (www vs apex) to the canonical one with a
+    // permanent redirect, so search engines collapse the two and don't split
+    // ranking signals or flag duplicate content. Works behind nginx (Hostinger)
+    // or Vercel because the proxy forwards the original Host. Scoped tightly:
+    //   - GET/HEAD only — a 301 on a POST can drop the body (Cashfree webhooks).
+    //   - never /api/ — those are same-origin and must not bounce.
+    //   - only the www/apex twin of CANONICAL_HOST — never localhost, preview
+    //     deploys or an unrelated host, which would redirect to the wrong site.
+    // Set CANONICAL_HOST=www.gurujipalmistry.org to prefer www instead.
+    if ((req.method === 'GET' || req.method === 'HEAD') && !pathname.startsWith('/api/')) {
+      const CANONICAL_HOST = (process.env.CANONICAL_HOST || 'gurujipalmistry.org').toLowerCase();
+      const reqHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(':')[0].toLowerCase();
+      if (reqHost && reqHost !== CANONICAL_HOST &&
+          reqHost.replace(/^www\./, '') === CANONICAL_HOST.replace(/^www\./, '')) {
+        const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
+        res.writeHead(301, { Location: proto + '://' + CANONICAL_HOST + req.url, 'Cache-Control': 'public, max-age=3600' });
+        return res.end();
+      }
     }
 
     // /robots.txt and /sitemap.xml are generated from the live content, like the API

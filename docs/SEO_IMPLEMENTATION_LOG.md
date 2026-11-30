@@ -106,3 +106,63 @@ the page back from a local server and inspected the rendered HTML or JSON-LD.
 ## Tests
 
 - `npm test` → 214 / 214 pass. No tests were modified.
+
+---
+
+# Second pass — 30 November 2026 (review + Seobility findings)
+
+### 11. Hidden-attribute parsing (review §1)
+- **Issue:** `/\bhidden\b/` could match "hidden" inside `class="… hidden …"`.
+- **Fix:** `seo.js` → `rewritePageDivs()` / `rewritePageDivAttrs()` parse the
+  class value apart from the boolean attribute. `server.js` now calls the
+  helper instead of its own regex.
+- **Tests:** 13 cases in `test/seo.test.js` (class-only, boolean-only, both,
+  active, inactive, mixed quoting/order, `hiddenbox` false-friend, null id,
+  unrelated divs untouched, body only in the active page).
+
+### 12. SSR coverage verified for every route (review §2)
+- Raw-HTML sweep of 25 routes (no JS). Each returns 200 with exactly one
+  visible `#page-*` container and unique metadata. Evidence:
+  `docs/SEO_SSR_ROUTE_TESTS.md` + `docs/SEO_VALIDATION_REPORT.md` §3.
+
+### 13. LocalBusiness priceRange (review §4)
+- **Issue:** `priceRange: 'INR'` is a currency, not a range.
+- **Fix:** `seo.js` drops it; emits `priceRange` only when
+  `settings.priceRange` holds a real range.
+
+### 14. Canonical host redirect (review §5, Seobility critical)
+- **Issue:** apex and www both serve 200 — duplicate content.
+- **Fix:** `server.js` 301-redirects the non-canonical host → `CANONICAL_HOST`
+  (default apex). GET/HEAD only, never `/api/`, never other hosts (localhost,
+  previews). `vercel.json` gets a matching redirect. Tests cover www→apex,
+  apex-untouched, localhost/preview-untouched, api/POST-untouched.
+
+### 15. Duplicate theme-color (review §6)
+- **Fix:** removed the stale `#3b0d14` meta from `index.html`; the remaining
+  one matches the manifest `#1c0d0f`.
+
+### 16. Broken /book link (Seobility link check)
+- **Issue:** the bottom-nav "Book" pointed at `/book`, which matched no route
+  (404).
+- **Fix:** `/book` → book-consultation alias in `seo.js` and `site.js`; nav
+  points at `/book/consultation`; baked + dynamic nav updated.
+
+### 17. Image alt text (Seobility image SEO)
+- **Fix:** descriptive alt on 9 content images (hero palm, temple gopuram,
+  kalash, 6 pooja thumbnails) in `index.html`. The 2 mandalas and the hero
+  foreground layer keep `alt=""` (decorative).
+
+### 18. Home title repetition (Seobility title warning)
+- **Fix:** "Guruji Palmistry | Palmistry, Astrology…" → "Guruji Palmistry |
+  Palm Reading, Vedic Astrology & Reiki" (seo.js + baked index.html title/OG/
+  twitter).
+
+### 19. Facebook in the footer + sameAs (user request)
+- **Fix:** `content-data.js` default `social.facebook` =
+  `https://www.facebook.com/chirology2021/about/`. Footer shows a styled
+  Facebook button (`fb-social-btn`) beside Instagram, baked into `index.html`
+  and rendered dynamically in `site.js`. The URL flows into
+  `Organization.sameAs` automatically.
+
+## Tests (second pass)
+- `npm test` → 227 / 227 pass (was 214; +13 new).

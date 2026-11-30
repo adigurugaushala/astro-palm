@@ -91,38 +91,59 @@ Every change in this PR is listed in `SEO_IMPLEMENTATION_LOG.md`. Headlines:
    the default portrait if the admin-pointed URL 404s (which was the case on
    production).
 
-## 5. Final score
+## 5. Second-pass score (honest, evidence-based)
 
-| Category | Weight | Before | After | Notes |
-|---|---:|---:|---:|---|
-| Technical SEO | 20 | 18 | 20 | Full icon ecosystem, manifest completed. |
-| On-Page SEO | 20 | 18 | 20 | Category OG fixed, no duplicate content leaking. |
-| Content SEO | 15 | 10 | 14 | SSR body for every listing page. Non-current pages hidden. |
-| Google Indexing | 10 | 10 | 10 | Unchanged — already in place. |
-| Local SEO | 10 | 6 | 9 | `LocalBusiness` + `areaServed`. One point held back pending GBP verification. |
-| Performance & CWV | 10 | 8 | 8 | Not re-measured here. See §7. |
-| Image SEO | 5 | 4 | 5 | Alt attributes already correct; icon ecosystem now complete. |
-| Structured Data | 5 | 4 | 5 | `LocalBusiness` added. |
-| Backlinks & Authority | 3 | — | — | Out of scope. |
-| AI Search Visibility | 2 | 1 | 2 | Non-JS crawlers now see per-page content. |
-| **TOTAL** | 100 | **~79** | **~93** | |
+The review was right to say "do not automatically retain 93/100." This score
+awards points only for what is **verified in code or by local test**, and marks
+anything needing live/off-site verification as blocked. It is deliberately
+lower than the first pass.
 
-## 6. Remaining items
+| Category | Weight | Score | Basis / what's held back |
+|---|---:|---:|---|
+| Technical SEO | 20 | 19 | HTTPS, canonical, robots, sitemap, full icon set, **www→apex 301 in code** (tested). −1: the redirect is proven locally but not yet live. |
+| On-Page SEO | 20 | 19 | Unique titles/descriptions (tested, 0 dupes), one effective H1/page, title repetition fixed. −1: 5 pages carry a 2nd H1 for non-JS crawlers. |
+| Content SEO | 15 | 14 | SSR body for every public page from real content; non-current pages hidden. −1: the 2-H1 nuance. |
+| Google Indexing | 10 | 7 | Sitemap valid + submitted-ready, robots correct, canonicals present. **−3 BLOCKED:** actual index coverage needs Search Console (no access). |
+| Local SEO | 10 | 5 | `LocalBusiness` structurally valid, `priceRange` fixed, shares Org `@id`. **−5 BLOCKED:** address-as-customer-location, hours-as-consultation-hours and a Google Business Profile are unverified. |
+| Performance & CWV | 10 | 6 | Seobility (live): 0.21s response, gzip on, 257 KB doc, viewport OK. **−4 BLOCKED:** LCP/INP/CLS field data not measured here. |
+| Image SEO | 5 | 5 | Alt coverage fixed (3 decorative empties justified); full icon ecosystem; width/height on hero. |
+| Structured Data | 5 | 5 | Valid, no fabricated data, LocalBusiness corrected; local property checks pass. (Google Rich Results Test = manual action.) |
+| Backlinks & Authority | 3 | 1 | Seobility (live): 1 referring domain, 1 backlink. Honestly low; not code-addressable. |
+| AI Search Visibility | 2 | 2 | Per-page content now visible to non-JS crawlers (SSR + hidden siblings). |
+| **TOTAL** | 100 | **83** | ~82–83, with Indexing / Local / Performance / Backlinks explicitly blocked on evidence. |
 
-See `SEO_MANUAL_ACTIONS.md`. Short version:
+**Blocked = not failing.** Those categories are held back because they can only
+be proven with the owner's Search Console, a Business Profile, a PageSpeed run
+and a backlink tool — all listed in `docs/SEO_MANUAL_ACTIONS.md`. The code side
+of each is in place; the evidence side is outside this environment.
 
-- Google Search Console verification token (`GOOGLE_SITE_VERIFICATION` env var).
-- Google Business Profile claim/verification for the Adiguru Wellness Centre.
-- Submit the sitemap to Search Console once the owner has access.
-- A `Review`/`AggregateRating` schema **only if** real seeker reviews are
-  captured on the site — nothing fabricated.
-- Measure Core Web Vitals on PageSpeed Insights with real device throttling.
+## 6. Second-pass fixes (review of the first patch)
 
-## 7. Not included in this change
+See `docs/SEO_IMPLEMENTATION_LOG.md` for the detail and
+`docs/SEO_VALIDATION_REPORT.md` for the evidence. In brief:
 
-- **Lighthouse CWV field data** — can only be measured against the live site
-  with PageSpeed Insights; included in `SEO_MANUAL_ACTIONS.md`.
-- **Backlink audit** — needs an external tool (Ahrefs/Semrush) the owner has.
-- **Blog content expansion** — scoped in `SEO_KEYWORD_MAP.md` as a plan, not
-  authored here; writing blog posts without Guruji's input would invent
-  authority.
+1. **Hidden-attribute parsing** rewritten as a tested `rewritePageDivs()` that
+   tells a `hidden` class from the boolean attribute (13 regression tests).
+2. **SSR verified** for every route (raw HTML, no JS) — one visible container
+   each, unique metadata, see `docs/SEO_SSR_ROUTE_TESTS.md`.
+3. **LocalBusiness** `priceRange: 'INR'` removed; now opt-in with a real range.
+4. **Canonical host** — www→apex 301 added in the Node server (works on
+   Hostinger + Vercel) and in `vercel.json`.
+5. **Duplicate theme-color** removed.
+6. **Broken `/book` link** fixed.
+7. **Image alt** added to 9 content images.
+8. **Home title** no longer repeats "Palmistry".
+9. **Facebook** added to the footer and `Organization.sameAs`.
+
+## 7. Original first-pass fixes
+
+Headlines of the first pass (full list in `SEO_IMPLEMENTATION_LOG.md`): favicon
++ PWA icon ecosystem, manifest completion, service-category OG image,
+`LocalBusiness` added, per-page SSR body, non-current page divs hidden,
+breadcrumb link fix, and the new About portrait.
+
+## 8. Remaining manual actions
+
+`docs/SEO_MANUAL_ACTIONS.md`: Search Console verification + sitemap submission,
+Google Business Profile, PageSpeed/CWV measurement, backlink audit, Rich
+Results Test, and confirming the LocalBusiness address/hours.

@@ -12,7 +12,7 @@ hold a credential, the credential is not claimed.
 
 | URL | Primary intent | Secondary | Current title | Current description |
 |---|---|---|---|---|
-| `/` | Guruji Palmistry brand + overall offering | palmistry, astrology, reiki, spiritual guidance, Vedic astrology | `Guruji Palmistry | Palmistry, Astrology, Reiki & Spiritual Guidance` | Palm analysis, Kundali analysis and the combined Astro-Palmistry Correlation with Guruji, alongside Reiki healing, pooja sevas, courses and a library of mantras. |
+| `/` | Guruji Palmistry brand + overall offering | palmistry, astrology, reiki, spiritual guidance, Vedic astrology | `Guruji Palmistry | Palm Reading, Vedic Astrology & Reiki` | Palm analysis, Kundali analysis and the combined Astro-Palmistry Correlation with Guruji, alongside Reiki healing, pooja sevas, courses and a library of mantras. |
 | `/about` | Who is Adiguru Swamiji | palmistry expert Hyderabad, Vedic astrologer, Adiguru Gaushala, Gopal Baba | `About Adiguru Swamiji | Guruji Palmistry` | (from the About intro) |
 | `/services` | What Guruji offers | palm reading, kundali, reiki, puja seva, courses | `Services | Guruji Palmistry` | Palmistry, Vedic astrology, japa and mantra, pooja sevas… |
 | `/services/detailed-palm-analysis` | Buy a palm reading | palm reading consultation, hand reading, hasta samudrika | `Detailed Palm Analysis | Guruji Palmistry` | (service intro) |
