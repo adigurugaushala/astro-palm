@@ -2935,3 +2935,8 @@ body.staff-portal footer.gp-footer { display: block !important; }
 .fb-social-label {
   white-space: nowrap;
 }
+
+/* Server-rendered SEO body (for non-JS crawlers) must never show to a real
+   visitor — the app renders the rich version. The inline has-js marker is set
+   before paint, so there is no flash. */
+.has-js [data-ssr-seo] { display: none !important; }

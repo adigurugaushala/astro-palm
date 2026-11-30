@@ -1526,12 +1526,14 @@
       if (igUrl) {
         items.push(`<a href="${esc(igUrl)}" target="_blank" rel="noopener" class="ig-animated-btn" aria-label="Follow Guruji Palmistry on Instagram" title="Follow Guruji Palmistry on Instagram"><span class="ig-animated-icon"><i class="fa-brands fa-instagram" aria-hidden="true"></i></span><span class="ig-animated-label">Follow on Instagram</span></a>`);
       }
+      // Facebook always shows, with a fallback so an empty saved setting (the
+      // live default) doesn't drop it. Set it in Admin → Settings → Social.
+      const fbUrl = (st.social && st.social.facebook) || 'https://www.facebook.com/chirology2021/about/';
+      if (fbUrl) {
+        items.push(`<a href="${esc(fbUrl)}" target="_blank" rel="noopener" class="fb-social-btn" aria-label="Guruji Palmistry on Facebook" title="Guruji Palmistry on Facebook"><span class="fb-social-icon"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i></span><span class="fb-social-label">Facebook</span></a>`);
+      }
       for (const [k, url] of Object.entries(st.social || {})) {
-        if (k === 'instagram' || !/^https:\/\//.test(url || '')) continue;
-        if (k === 'facebook') {
-          items.push(`<a href="${esc(url)}" target="_blank" rel="noopener" class="fb-social-btn" aria-label="Guruji Palmistry on Facebook" title="Guruji Palmistry on Facebook"><span class="fb-social-icon"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i></span><span class="fb-social-label">Facebook</span></a>`);
-          continue;
-        }
+        if (k === 'instagram' || k === 'facebook' || !/^https:\/\//.test(url || '')) continue;
         const icon = k === 'youtube' ? 'fa-youtube' : 'fa-link';
         items.push(`<a href="${esc(url)}" target="_blank" rel="noopener" class="w-9 h-9 rounded-full border border-white/15 flex items-center justify-center hover:border-amber-400 hover:text-amber-300 text-zinc-300 transition-colors" aria-label="${k}"><i class="fa-brands ${icon} text-lg" aria-hidden="true"></i></a>`);
       }
@@ -5619,6 +5621,11 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     routerReady = true;
+    // Remove the server-rendered SEO bodies (data-ssr-seo): they exist only for
+    // crawlers that don't run JS. CSS already hides them; this clears the DOM so
+    // a static page (home, about) never shows the plain SSR text above its real
+    // content.
+    document.querySelectorAll('[data-ssr-seo]').forEach(el => el.remove());
     applySettings();
     initGotramPickers();
     initPlacePicker();
