@@ -296,3 +296,185 @@ describe('SEO', () => {
     }
   });
 });
+
+
+// ---------------------------------------------------------------------------
+// Rewriting the page containers (seo.rewritePageDivs / rewritePageDivAttrs).
+// Guarding the review findings that the previous /\bhidden\b/ regex could not
+// distinguish `class="… hidden"` from the boolean `hidden` HTML attribute.
+// ---------------------------------------------------------------------------
+
+describe('rewritePageDivs — attribute parsing', () => {
+  const makeHtml = (divs) => '<html><body>' + divs.join('') + '</body></html>';
+  const getDiv = (html, pid) => {
+    const m = html.match(new RegExp('<div id="page-' + pid + '"[^>]*>', 'g'));
+    return m ? m[0] : null;
+  };
+
+  test('class containing "hidden" with no boolean attr — active page strips the class', () => {
+    const html = makeHtml([
+      '<div id="page-home" class="page-view hidden bg-parchment">home</div>',
+      '<div id="page-about" class="page-view hidden">about</div>'
+    ]);
+    const out = seo.rewritePageDivs(html, 'home', '<h1>Home SSR</h1>');
+    // Active: hidden class removed, bg-parchment kept
+    const active = getDiv(out, 'home');
+    assert.doesNotMatch(active, /\bhidden\b/, 'active page has no hidden class or attr');
+    assert.match(active, /page-view/, 'other classes kept');
+    assert.match(active, /bg-parchment/, 'other classes kept');
+    assert.match(out, /<h1>Home SSR<\/h1>/);
+    // Inactive: hidden class kept, boolean hidden added
+    const other = getDiv(out, 'about');
+    assert.match(other, /page-view hidden/, 'hidden class stays');
+    assert.match(other, /\shidden\b/, 'boolean hidden attribute added');
+    assert.match(other, /aria-hidden="true"/, 'aria-hidden added');
+  });
+
+  test('real boolean hidden attribute on inactive — active page removes it', () => {
+    const html = makeHtml([
+      '<div id="page-home" class="page-view" hidden>home</div>',
+      '<div id="page-about" class="page-view">about</div>'
+    ]);
+    const out = seo.rewritePageDivs(html, 'home', '');
+    const active = getDiv(out, 'home');
+    assert.doesNotMatch(active, /\bhidden\b/, 'boolean hidden stripped from active');
+    const other = getDiv(out, 'about');
+    assert.match(other, /\shidden\b/, 'inactive boolean hidden present');
+  });
+
+  test('both class and boolean hidden present — active strips both; inactive keeps class and boolean', () => {
+    const html = makeHtml([
+      '<div id="page-home" class="page-view hidden" hidden aria-hidden="true">home</div>'
+    ]);
+    const outActive = seo.rewritePageDivs(html, 'home', 'B');
+    assert.doesNotMatch(getDiv(outActive, 'home'), /\bhidden\b/);
+    const outInactive = seo.rewritePageDivs(html, 'about', 'B');
+    const d = getDiv(outInactive, 'home');
+    assert.match(d, /page-view hidden/, 'class kept');
+    assert.match(d, /\shidden\b/, 'single boolean hidden retained');
+    // Count only standalone attributes, not the 'hidden' token inside
+    // class="…" (regex-only quote handling: blank the quoted content first).
+    const stripped = d.replace(/"[^"]*"|'[^']*'/g, '""');
+    const boolHidden = stripped.match(/\shidden\b/g) || [];
+    const ariaHidden = stripped.match(/\saria-hidden\b/g) || [];
+    assert.equal(boolHidden.length, 1, 'no duplicate boolean hidden');
+    assert.equal(ariaHidden.length, 1, 'no duplicate aria-hidden');
+  });
+
+  test('different attribute ordering and quotation styles', () => {
+    const cases = [
+      `<div id="page-home" data-x="1" class="page-view hidden" role="main">x</div>`,
+      `<div id='page-home' class='page-view hidden' data-x="1">x</div>`,
+      `<div   id="page-home"   class="hidden page-view"  >x</div>`,
+      `<div id="page-home" class="page-view hidden" tabindex="0">x</div>`
+    ];
+    for (const c of cases) {
+      const out = seo.rewritePageDivs('<html>' + c + '</html>', 'home', '');
+      const active = out.match(/<div id="page-home"[^>]*>/)[0];
+      assert.doesNotMatch(active, /\bhidden\b/, `active strips hidden in: ${c}`);
+      assert.match(active, /page-view/, `other classes preserved in: ${c}`);
+      // Other attributes preserved
+      if (/data-x/.test(c)) assert.match(active, /data-x="1"/);
+      if (/role=/.test(c)) assert.match(active, /role="main"/);
+      if (/tabindex=/.test(c)) assert.match(active, /tabindex="0"/);
+    }
+  });
+
+  test('inactive page containers get hidden even when none was there before', () => {
+    const html = makeHtml([
+      '<div id="page-home" class="page-view">home</div>',
+      '<div id="page-about" class="page-view">about</div>'
+    ]);
+    const out = seo.rewritePageDivs(html, 'home', 'ACTIVE BODY');
+    const inactive = getDiv(out, 'about');
+    assert.match(inactive, /\shidden\b/);
+    assert.match(inactive, /aria-hidden="true"/);
+    // Active page gets the body injected
+    assert.match(out, /ACTIVE BODY/);
+  });
+
+  test('a class with the substring "hiddenbox" is not treated as the hidden token', () => {
+    // Belt-and-braces: a Tailwind-style class like `hiddenbox` must survive,
+    // because it's a different class, not the hidden one.
+    const html = '<div id="page-home" class="page-view hiddenbox">home</div>';
+    const out = seo.rewritePageDivs(html, 'home', '');
+    const active = out.match(/<div id="page-home"[^>]*>/)[0];
+    assert.match(active, /hiddenbox/, 'hiddenbox is preserved');
+    assert.doesNotMatch(active, /class="page-view hiddenbox hidden"|class="page-view hidden hiddenbox"/);
+  });
+
+  test('null active page id leaves the html unchanged', () => {
+    const html = '<div id="page-home" class="page-view hidden">home</div>';
+    assert.equal(seo.rewritePageDivs(html, null, 'x'), html);
+    assert.equal(seo.rewritePageDivs(html, '', 'x'), html);
+  });
+
+  test('other tags that have no id="page-…" are not touched', () => {
+    const html = '<div class="hidden">regular</div><div id="page-home" class="page-view hidden">home</div>';
+    const out = seo.rewritePageDivs(html, 'home', '');
+    assert.match(out, /<div class="hidden">regular<\/div>/, 'unrelated div untouched');
+  });
+
+  test('body is only injected into the active page', () => {
+    const html = '<div id="page-home" class="page-view hidden">home</div><div id="page-about" class="page-view hidden">about</div>';
+    const out = seo.rewritePageDivs(html, 'home', '<p>HOME-BODY</p>');
+    const homeBlock = out.slice(out.indexOf('<div id="page-home"'), out.indexOf('<div id="page-about"'));
+    assert.match(homeBlock, /<p>HOME-BODY<\/p>/);
+    assert.doesNotMatch(out.slice(out.indexOf('<div id="page-about"')), /HOME-BODY/);
+  });
+});
+
+
+// ---------------------------------------------------------------------------
+// Host normalization: www and apex must not both serve 200 (duplicate content).
+// ---------------------------------------------------------------------------
+describe('canonical host redirect', () => {
+  const http = require('http');
+  const { createHandler } = require('../server.js');
+
+  function request(handler, { method = 'GET', path = '/', host } = {}) {
+    return new Promise((resolve) => {
+      const req = new http.IncomingMessage(null);
+      req.method = method; req.url = path;
+      req.headers = host ? { host } : {};
+      const res = {
+        statusCode: 200, _headers: {}, _body: '',
+        writeHead(code, headers) { this.statusCode = code; Object.assign(this._headers, headers || {}); },
+        setHeader(k, v) { this._headers[k] = v; },
+        getHeader(k) { return this._headers[k]; },
+        end(b) { if (b) this._body += b; resolve(this); },
+        write(b) { this._body += b; }
+      };
+      handler(req, res);
+    });
+  }
+
+  test('www is redirected to the apex with a 301', async () => {
+    const handler = createHandler({ getBooking: async () => null }, { serveFiles: false });
+    const res = await request(handler, { path: '/about', host: 'www.gurujipalmistry.org' });
+    assert.equal(res.statusCode, 301);
+    assert.equal(res._headers.Location, 'https://gurujipalmistry.org/about');
+  });
+
+  test('the apex itself is not redirected', async () => {
+    const handler = createHandler({ getBooking: async () => null }, { serveFiles: false });
+    const res = await request(handler, { path: '/about', host: 'gurujipalmistry.org' });
+    assert.notEqual(res.statusCode, 301);
+  });
+
+  test('localhost and preview hosts are never redirected', async () => {
+    const handler = createHandler({ getBooking: async () => null }, { serveFiles: false });
+    for (const host of ['localhost:3999', 'astro-palm-preview.vercel.app', '127.0.0.1']) {
+      const res = await request(handler, { path: '/', host });
+      assert.notEqual(res.statusCode, 301, host + ' must not redirect');
+    }
+  });
+
+  test('API requests and POSTs are never redirected (webhook safety)', async () => {
+    const handler = createHandler({ getBooking: async () => null }, { serveFiles: false });
+    const api = await request(handler, { path: '/api/health', host: 'www.gurujipalmistry.org' });
+    assert.notEqual(api.statusCode, 301, '/api/ must not redirect');
+    const post = await request(handler, { method: 'POST', path: '/about', host: 'www.gurujipalmistry.org' });
+    assert.notEqual(post.statusCode, 301, 'POST must not redirect');
+  });
+});

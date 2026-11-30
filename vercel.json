@@ -59,5 +59,18 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.gurujipalmistry.org"
+        }
+      ],
+      "destination": "https://gurujipalmistry.org/:path*",
+      "permanent": true
+    }
   ]
 }

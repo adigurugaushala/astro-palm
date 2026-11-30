@@ -1271,6 +1271,7 @@
     [/^\/(disclaimer|privacy-policy|terms|cancellation-refund-policy|consent-policy|grievance)$/, 'policy', ['policy']],
     [/^\/palmistry$/, 'palmistry'],
     [/^\/mantras$/, 'mantras'],
+    [/^\/book\/?$/, 'book-consultation'],
     [/^\/book\/consultation$/, 'book-consultation'],
     [/^\/book\/pooja$/, 'book-pooja'],
     [/^\/book\/(?:details|payment)$/, 'book-consultation'],
@@ -1397,7 +1398,7 @@
   /** The phone bottom bar has two sets of items; this draws the one asked for. */
   const BOTTOM_NAV = {
     site: [['home', '/', 'fa-house', 'Home'], ['services', '/services', 'fa-hand-sparkles', 'Services'],
-      ['book', '/book', 'fa-calendar-check', 'Book'], ['reports', '/account?tab=reports', 'fa-file-lines', 'Reports'],
+      ['book', '/book/consultation', 'fa-calendar-check', 'Book'], ['reports', '/account?tab=reports', 'fa-file-lines', 'Reports'],
       ['account', '/account', 'fa-user', 'Account']],
     account: [['overview', '/account', 'fa-house', 'Dashboard'], ['consultations', '/account?tab=consultations', 'fa-calendar-check', 'Consultations'],
       ['reports', '/account?tab=reports', 'fa-file-lines', 'Reports'], ['palm', '/account?tab=palm', 'fa-hand', 'Palm Images'],
@@ -1527,7 +1528,11 @@
       }
       for (const [k, url] of Object.entries(st.social || {})) {
         if (k === 'instagram' || !/^https:\/\//.test(url || '')) continue;
-        const icon = k === 'youtube' ? 'fa-youtube' : k === 'facebook' ? 'fa-facebook-f' : 'fa-link';
+        if (k === 'facebook') {
+          items.push(`<a href="${esc(url)}" target="_blank" rel="noopener" class="fb-social-btn" aria-label="Guruji Palmistry on Facebook" title="Guruji Palmistry on Facebook"><span class="fb-social-icon"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i></span><span class="fb-social-label">Facebook</span></a>`);
+          continue;
+        }
+        const icon = k === 'youtube' ? 'fa-youtube' : 'fa-link';
         items.push(`<a href="${esc(url)}" target="_blank" rel="noopener" class="w-9 h-9 rounded-full border border-white/15 flex items-center justify-center hover:border-amber-400 hover:text-amber-300 text-zinc-300 transition-colors" aria-label="${k}"><i class="fa-brands ${icon} text-lg" aria-hidden="true"></i></a>`);
       }
       social.innerHTML = items.join('');

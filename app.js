@@ -179,15 +179,21 @@ function showPage(pageId) {
   if (pageId === "book-status") prepareTrackPage();
   if (pageId === "book-upload") applyBirthDetailVisibility();
 
-  // Hide all views
+  // Hide all views. Also clear the HTML `hidden` attribute (added
+  // server-side on inactive pages so non-JS crawlers see only the current
+  // page's content); otherwise it stays hidden after the first navigation.
   document.querySelectorAll(".page-view").forEach(el => {
     el.classList.add("hidden");
+    el.removeAttribute("hidden");
+    el.removeAttribute("aria-hidden");
   });
 
   // Display target page
   const target = document.getElementById(`page-${pageId}`);
   if (target) {
     target.classList.remove("hidden");
+    target.removeAttribute("hidden");
+    target.removeAttribute("aria-hidden");
   }
 
   // Track Status has its own header button

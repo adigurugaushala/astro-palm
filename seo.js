@@ -65,6 +65,7 @@
     [/^\/(disclaimer|privacy-policy|terms|cancellation-refund-policy|consent-policy|grievance)$/, 'policy', ['policy']],
     [/^\/palmistry$/, 'palmistry'],
     [/^\/mantras$/, 'mantras'],
+    [/^\/book\/?$/, 'book-consultation'],
     [/^\/book\/consultation$/, 'book-consultation'],
     [/^\/book\/pooja$/, 'book-pooja'],
     [/^\/book\/(?:details|payment)$/, 'book-consultation'],
@@ -174,7 +175,7 @@
 
     switch (pageId) {
       case 'home': return {
-        title: BRAND + ' | Palmistry, Astrology, Reiki & Spiritual Guidance',
+        title: BRAND + ' | Palm Reading, Vedic Astrology & Reiki',
         description: 'Palm analysis, Kundali analysis and the combined Astro-Palmistry Correlation with Guruji, alongside Reiki healing, pooja sevas, courses and a library of mantras.',
         ogType: 'website'
       };
@@ -189,7 +190,9 @@
         description: 'Palmistry, Vedic astrology, japa and mantra, pooja sevas, pitru services, muhurta, Reiki and spiritual guidance with Guruji.'
       };
       case 'service-category': return cat ? {
-        title: cat.title, description: cat.intro || ('Services for ' + cat.title + ' with Guruji.')
+        title: cat.title,
+        description: cat.intro || ('Services for ' + cat.title + ' with Guruji.'),
+        image: cat.image
       } : null;
       case 'service-detail': return s ? {
         title: s.title,
@@ -344,6 +347,33 @@
     if (social.length) org.sameAs = social;
 
     var graph = [org];
+
+    // If the address is present, add LocalBusiness that shares the Organization's
+    // @id so Google treats them as the same entity. Without the address this is
+    // skipped — Google rejects a LocalBusiness that cannot be placed on a map.
+    if (addr) {
+      var local = {
+        '@type': 'LocalBusiness',
+        '@id': orgId,
+        name: st.brand || BRAND,
+        url: absolute(origin, '/'),
+        address: addr,
+        image: [absolute(origin, LOGO), absolute(origin, DEFAULT_IMAGE)]
+      };
+      // Only publish priceRange when the owner has set one (free-text like
+      // "₹549–₹1,099" is fine). A currency code alone isn't a range.
+      if (st.priceRange) local.priceRange = st.priceRange;
+      if (st.email) local.email = st.email;
+      if (st.phone) local.telephone = st.phone;
+      if (org.openingHoursSpecification) local.openingHoursSpecification = org.openingHoursSpecification;
+      if (org.sameAs) local.sameAs = org.sameAs;
+      if (st.mapUrl) local.hasMap = st.mapUrl;
+      // Tell Google the business serves customers from India plus online.
+      local.areaServed = { '@type': 'Country', name: 'India' };
+      // Use the first paragraph of the About intro as the description, if there.
+      if (about.intro) local.description = clamp(about.intro, 300);
+      graph.push(local);
+    }
 
     if (pageId === 'home') {
       graph.push({
@@ -630,12 +660,102 @@
         return x.category === sc.id && x.published !== false;
       }).slice(0, 24).forEach(function (x) { related.push(['/services/' + x.slug, x.title]); });
 
+    } else if (seo.pageId === 'home') {
+      trail = [['Home']];
+      head = (c.settings && c.settings.brand) || BRAND;
+      body = 'Palm analysis, Kundali analysis and the combined Astro-Palmistry Correlation with Guruji, alongside Reiki healing, pooja sevas, courses and a library of mantras.';
+      (c.services || []).filter(function (x) { return x.core && x.published !== false; }).slice(0, 8)
+        .forEach(function (x) { related.push(['/services/' + x.slug, x.title]); });
+
+    } else if (seo.pageId === 'about') {
+      var a = c.about || {};
+      trail = [['Home', '/'], ['About']];
+      head = a.name ? ('About ' + a.name) : 'About Guruji';
+      body = plain(a.intro);
+      (a.highlights || []).slice(0, 8).forEach(function (h) { facts.push(plain(h)); });
+
+    } else if (seo.pageId === 'services') {
+      trail = [['Home', '/'], ['Services']];
+      head = 'Services';
+      body = 'Palmistry, Vedic astrology, japa and mantra, pooja sevas, pitru services, muhurta, Reiki and spiritual guidance with Guruji.';
+      (c.serviceCategories || []).slice(0, 12)
+        .forEach(function (x) { related.push([x.link || ('/services/category/' + x.id), x.title]); });
+
+    } else if (seo.pageId === 'reiki') {
+      trail = [['Home', '/'], ['Reiki Healing']];
+      head = 'Reiki Healing';
+      body = 'In-person sessions at Adiguru Wellness Centre and distance Reiki, offered for relaxation and a sense of balance alongside medical care.';
+
+    } else if (seo.pageId === 'courses') {
+      trail = [['Home', '/'], ['Courses']];
+      head = 'Courses';
+      body = 'Learn palmistry and Reiki with Guruji — foundational to advanced study of Hasta Samudrika Shastra, and Reiki Levels 1 to 3.';
+      (c.courses || []).filter(function (x) { return x.published !== false; }).slice(0, 12)
+        .forEach(function (x) { related.push(['/courses/' + x.slug, x.title]); });
+
+    } else if (seo.pageId === 'resources') {
+      trail = [['Home', '/'], ['Resources']];
+      head = 'Resources & Articles';
+      body = 'Articles and guides on palmistry, Vedic astrology, Reiki, mantras, rituals and meditation, written by Guruji.';
+      (c.articles || []).filter(function (x) { return x.published !== false; }).slice(0, 12)
+        .forEach(function (x) { related.push(['/resources/' + x.slug, x.title]); });
+
+    } else if (seo.pageId === 'faqs') {
+      trail = [['Home', '/'], ['FAQs']];
+      head = 'Frequently Asked Questions';
+      body = 'Answers about palm readings, Kundali analysis, Reiki, pooja sevas, courses, booking a consultation and payment.';
+      // Three FAQs in the body — enough for a snippet, not so many it crowds the page.
+      (c.faqCategories || []).reduce(function (all, group) {
+        return all.concat(group.items || []);
+      }, []).slice(0, 3).forEach(function (qa) {
+        facts.push(plain(qa[0]) + ' — ' + plain(qa[1]).slice(0, 160));
+      });
+
+    } else if (seo.pageId === 'contact') {
+      var st = c.settings || {};
+      trail = [['Home', '/'], ['Contact']];
+      head = 'Contact & Enquiries';
+      body = 'Send an enquiry to Guruji, or reach the Adiguru Wellness Centre in Uppal, Hyderabad.';
+      if (st.phone) facts.push('Phone: ' + plain(st.phone));
+      if (st.whatsapp) facts.push('WhatsApp: ' + plain(st.whatsapp));
+      if (st.email) facts.push('Email: ' + plain(st.email));
+      if (st.address) facts.push(plain(st.address));
+
+    } else if (seo.pageId === 'palmistry') {
+      trail = [['Home', '/'], ['Palmistry Guide']];
+      head = 'Palmistry Guide';
+      body = 'Hand shapes, the major and minor lines, the mounts and the fingers explained — a plain guide to reading a hand.';
+
+    } else if (seo.pageId === 'mantras') {
+      trail = [['Home', '/'], ['Mantras & Stotras']];
+      head = 'Mantras & Stotras';
+      body = 'A library of mantras and stotras with their meaning, the occasion for each and guidance on how they are chanted.';
+
+    } else if (seo.pageId === 'book-consultation') {
+      trail = [['Home', '/'], ['Book a Consultation']];
+      head = 'Book a Consultation';
+      body = 'Book a Detailed Palm Analysis, a Comprehensive Kundali Analysis or the combined Astro-Palmistry Correlation with Guruji Palmistry.';
+
+    } else if (seo.pageId === 'book-pooja') {
+      trail = [['Home', '/'], ['Book a Pooja Seva']];
+      head = 'Book a Pooja Seva';
+      body = 'Request a pooja or homam performed with Sankalpa in your name, on a date and time that suits you, with prasadam sent to your home.';
+
+    } else if (seo.pageId === 'policy') {
+      var pol = (c.policies || {})[p.policy];
+      if (!pol) return '';
+      trail = [['Home', '/'], [pol.title]];
+      head = pol.title;
+      body = plain(pol.body || pol.intro);
+
     } else {
       return '';
     }
 
     var html = '<nav aria-label="Breadcrumb"><ol>'
-      + trail.map(function (t) { return '<li>' + link(t[1], t[0]) + '</li>'; }).join('')
+      + trail.map(function (t) {
+          return '<li>' + (t[1] ? link(t[1], t[0]) : e(t[0])) + '</li>';
+        }).join('')
       + '<li>' + e(head) + '</li></ol></nav>'
       + '<h1>' + e(head) + '</h1>';
     if (body) html += '<p>' + e(clamp(body, 1200)) + '</p>';
@@ -649,10 +769,92 @@
     return html;
   }
 
+
+  /* --------------------------------------------------------------------- */
+  /* Page-div rewriting                                                    */
+  /* --------------------------------------------------------------------- */
+
+  /**
+   * The index.html carries one <div id="page-*"> per page. The app shows one
+   * at a time by toggling the Tailwind `.hidden` class, but `.hidden` is CSS
+   * only — a crawler that ignores CSS reads the text of every page on every
+   * URL. We fix that server-side: the active page gets its hidden class and
+   * any boolean `hidden` attribute removed (so its content is visible); every
+   * other page gets a boolean `hidden` plus `aria-hidden="true"` (so crawlers
+   * that ignore CSS also hide it). The app's showPage() clears those when it
+   * activates a page, so client-side navigation is unchanged.
+   *
+   * Exported for the tests in test/seo.test.js.
+   */
+  function rewritePageDivs(html, activePageId, activeBody) {
+    if (!activePageId) return html;
+    // Match the opening <div id="page-X" ...>, capturing the attribute string.
+    // The id pattern matches only the server-side allowed ids; nothing else
+    // on the page uses `id="page-*"`.
+    return html.replace(/<div\s+id\s*=\s*(?:"page-([a-z-]+)"|'page-([a-z-]+)')([^>]*)>/g,
+      function (tag, pidD, pidS, attrs) {
+        var pid = pidD || pidS;
+        var isActive = (pid === activePageId);
+        var rewritten = rewritePageDivAttrs(attrs, isActive);
+        var content = isActive && activeBody ? activeBody : '';
+        return '<div id="page-' + pid + '"' + rewritten + '>' + content;
+      });
+  }
+
+  /**
+   * Rewrites the attribute string of ONE #page-* opening tag.
+   *   - isActive true  : strip the `hidden` CSS class from class="…" if present,
+   *                      and drop any boolean `hidden` / `aria-hidden` attribute.
+   *   - isActive false : keep class as-is; ensure `hidden` + `aria-hidden="true"`
+   *                      are present (add them if missing, leave if already there).
+   *
+   * Distinguishes a class token "hidden" from the HTML5 boolean `hidden` attr
+   * (the previous naive /\bhidden\b/ regex could mistake one for the other).
+   */
+  function rewritePageDivAttrs(attrs, isActive) {
+    // 1. Drop the boolean `hidden` attribute wherever it appears. The attribute
+    //    is a name-only token (hidden) or a name=value pair (hidden="",
+    //    hidden="hidden"). Done first so matches inside class=".." are not
+    //    disturbed — the class attribute value has already been captured.
+    // 2. Drop aria-hidden similarly.
+    // 3. Rewrite class="…" to add or drop the 'hidden' token.
+
+    var out = attrs;
+
+    // Rewrite class="…" first — match either quote style, capture the value
+    // so we can split on whitespace and filter the 'hidden' token properly.
+    out = out.replace(/(\s+class\s*=\s*)(?:"([^"]*)"|'([^']*)')/i,
+      function (m, prefix, dq, sq) {
+        var val = dq != null ? dq : sq;
+        var quote = dq != null ? '"' : "'";
+        var classes = val.split(/\s+/).filter(Boolean);
+        if (isActive) {
+          classes = classes.filter(function (c) { return c !== 'hidden'; });
+        }
+        return prefix + quote + classes.join(' ') + quote;
+      });
+
+    // Drop any existing boolean `hidden` attribute and aria-hidden. These
+    // appear as `hidden`, `hidden=""`, `hidden="hidden"`, `aria-hidden="true"`
+    // and the equivalents with single quotes. We do NOT touch `hidden` inside
+    // an attribute value (class="hidden") because that's already captured.
+    out = out.replace(/\s+(?:hidden|aria-hidden)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?(?=\s|$)/gi, '');
+
+    if (!isActive) {
+      // Append fresh boolean hidden + aria-hidden; no leading-space fuss
+      // because the serializer already prefixes each attr with a space.
+      out = out + ' hidden aria-hidden="true"';
+    }
+    return out;
+  }
+
+
   return {
     BRAND: BRAND,
     renderBody: renderBody,
     PRIVATE_PAGES: PRIVATE_PAGES,
+    rewritePageDivs: rewritePageDivs,
+    rewritePageDivAttrs: rewritePageDivAttrs,
     ROUTES: ROUTES,
     matchRoute: matchRoute,
     canonicalPathFor: canonicalPathFor,

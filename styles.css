@@ -2903,3 +2903,35 @@ body.staff-portal footer.gp-footer { display: block !important; }
   box-shadow: 0 2px 10px rgba(220, 39, 67, 0.45);
   animation: igPulseGlow 2.5s infinite ease-in-out;
 }
+
+/* Facebook social button in the footer — mirrors the Instagram pill, with
+   the Facebook brand blue. Sits beside it so both links look like a set. */
+.fb-social-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 24px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1877f2 0%, #0b5ac1 100%);
+  color: #ffffff !important;
+  text-decoration: none !important;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 18px rgba(24, 119, 242, 0.45);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+}
+.fb-social-btn:hover {
+  transform: translateY(-2px) scale(1.06);
+  box-shadow: 0 8px 28px rgba(24, 119, 242, 0.75);
+  color: #ffffff !important;
+}
+.fb-social-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+.fb-social-label {
+  white-space: nowrap;
+}
