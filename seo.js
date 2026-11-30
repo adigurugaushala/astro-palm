@@ -766,7 +766,11 @@
       html += '<h2>Related</h2><ul>'
         + related.map(function (r) { return '<li>' + link(r[0], r[1]) + '</li>'; }).join('') + '</ul>';
     }
-    return html;
+    // data-ssr-seo: visible to a crawler that doesn't run JS, hidden by CSS the
+    // moment the app's inline script marks the page as JS-capable, and removed
+    // on boot (see app.js). Without this, the text sits above the real content
+    // on pages whose markup the app never replaces.
+    return '<div data-ssr-seo>' + html + '</div>';
   }
 
 
