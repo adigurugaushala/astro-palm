@@ -212,11 +212,22 @@ textarea:focus {
   background: #fff1f2;
   border: 1px solid #fecdd3;
   color: #9f1239;
+  position: relative;
+}
+/* Composited pulse ring (opacity on pseudo-element instead of box-shadow) */
+.slot-live::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 3px solid rgb(244 63 94 / 0.35);
   animation: slotPulse 1.8s infinite;
+  pointer-events: none;
+  will-change: opacity, transform;
 }
 @keyframes slotPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(244 63 94 / 0.35); }
-  70% { box-shadow: 0 0 0 6px rgb(244 63 94 / 0); }
+  0%, 100% { opacity: 1; transform: scale(1); }
+  70% { opacity: 0; transform: scale(1.04); }
 }
 
 /* Audio note waveform */
@@ -293,10 +304,12 @@ textarea:focus {
 .font-scale-md { font-size: calc(1.45rem + .5px) !important; line-height: 2 !important; }
 .font-scale-lg { font-size: calc(1.85rem + .5px) !important; line-height: 2.2 !important; }
 
+/* Audio wave bars: use composited scaleY instead of height animation */
 @keyframes audioWavePlay {
-  0%, 100% { height: 6px; }
-  50% { height: 26px; }
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(4.33); }
 }
+.audio-bar-playing { height: 6px; transform-origin: bottom center; will-change: transform; }
 .audio-bar-playing:nth-child(1) { animation: audioWavePlay 1.1s infinite ease-in-out; }
 .audio-bar-playing:nth-child(2) { animation: audioWavePlay 0.9s infinite ease-in-out 0.2s; }
 .audio-bar-playing:nth-child(3) { animation: audioWavePlay 1.3s infinite ease-in-out 0.4s; }
@@ -690,6 +703,10 @@ textarea:focus {
 .sp-section { padding-block: clamp(2.5rem, 5vw, 4.5rem); }
 .sp-section--tint { background: linear-gradient(180deg, rgb(var(--c-sand) / .6), rgb(var(--c-parchment))); border-block: 1px solid rgb(var(--c-line)); }
 .sp-detail-top { background: linear-gradient(180deg, #fbf1e4, rgb(var(--c-parchment))); border-bottom: 1px solid rgb(var(--c-line)); }
+
+/* CLS: prevent reflow when JS updates hero text from settings */
+#hero-title { min-height: 1lh; }
+#hero-subtitle { min-height: 1lh; }
 
 /* Hero */
 .sp-hero { position: relative; overflow: hidden; padding-block: clamp(2.5rem, 6vw, 4.5rem); background: rgb(var(--c-sand)); }
@@ -1483,6 +1500,29 @@ header .nav-link:hover::after { left: .55rem; right: .55rem; opacity: .9; }
 }
 .is-revealed .sp-eyebrow::after, .sp-eyebrow.is-revealed::after { width: 2.6rem; }
 .motion-still .sp-eyebrow::after { width: 2.6rem; transition: none; }
+
+/* CLS prevention: reserve space for JS-injected home sections ------------- */
+#home-dynamic-top {
+  min-height: 1800px;                /* desktop: 4 sections at ~450px avg   */
+  contain: layout style;             /* isolation for layout recalc         */
+}
+#home-dynamic-top:empty { display: block; }   /* ensure min-height applies  */
+@media (max-width: 1023px) {
+  #home-dynamic-top { min-height: 2400px; }   /* tablet: 2-col grids       */
+}
+@media (max-width: 639px) {
+  #home-dynamic-top { min-height: 3000px; }   /* mobile: 1-col stacking    */
+}
+/* Once JS fills the container, let it size naturally                        */
+#home-dynamic-top:not(:empty) { min-height: 0; }
+
+/* Speed: skip rendering of off-screen sections until scrolled near          */
+#how-it-works,
+#home-dynamic-top,
+.sp-section:nth-child(n+3) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 500px;    /* estimate for layout before paint */
+}
 
 /* Pills and badges -------------------------------------------------------- */
 .sp-pill { transition: transform 160ms var(--ease-spring), background 200ms ease; }

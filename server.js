@@ -2850,18 +2850,35 @@ const seoLib = require('./seo.js');
  *  browser holding an older copy (immutable-cached for a year) fetches the
  *  new one as soon as a deployment changes the file. */
 let assetVersion = null;
+/** Map of base filenames → minified filenames when .min versions exist */
+const MIN_MAP = {};
 function stampAssets(html) {
   if (assetVersion === null) {
     const hash = require('crypto').createHash('sha1');
     for (const m of html.matchAll(/(?:src|href)="\/([\w./-]+\.(?:js|css))"/g)) {
-      try { hash.update(fs.readFileSync(path.join(BASE_DIR, m[1]))); } catch (e) { /* missing file: skip */ }
+      const base = m[1];
+      /* Prefer the minified version if it exists */
+      const ext = path.extname(base);
+      const minName = base.replace(ext, '.min' + ext);
+      const minPath = path.join(BASE_DIR, minName);
+      if (fs.existsSync(minPath)) {
+        MIN_MAP['/' + base] = '/' + minName;
+        try { hash.update(fs.readFileSync(minPath)); } catch (e) { /* skip */ }
+      } else {
+        try { hash.update(fs.readFileSync(path.join(BASE_DIR, base))); } catch (e) { /* skip */ }
+      }
     }
     for (const f of ['guruji-assist.js', 'palm-assessment.js', 'palm-assessment-data.js']) {
       try { hash.update(fs.readFileSync(path.join(BASE_DIR, f))); } catch (e) { /* skip */ }
     }
     assetVersion = hash.digest('hex').slice(0, 10);
   }
-  return html.replace(/((?:src|href)="\/[\w./-]+\.(?:js|css))"/g, `$1?v=${assetVersion}"`);
+  /* Swap in minified paths, then stamp with version hash */
+  let stamped = html;
+  for (const [orig, min] of Object.entries(MIN_MAP)) {
+    stamped = stamped.split(`"${orig}"`).join(`"${min}"`);
+  }
+  return stamped.replace(/((?:src|href)="\/[\w./-]+\.(?:js|css))"/g, `$1?v=${assetVersion}"`);
 }
 
 async function sendPage(req, res, status, store, pathname) {
