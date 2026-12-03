@@ -1521,7 +1521,7 @@
     document.querySelectorAll('[data-year]').forEach(el => { el.textContent = new Date().getFullYear(); });
     const social = $('#footer-social');
     if (social) {
-      const igUrl = (st.social && st.social.instagram) || 'https://www.instagram.com/gurujipalmistry369';
+      const igUrl = (st.social && st.social.instagram) || 'https://www.instagram.com/gurujipalmistry369?hvrq=MXJ1NzRzNzh3OHZxaw==';
       const items = [];
       if (igUrl) {
         items.push(`<a href="${esc(igUrl)}" target="_blank" rel="noopener" class="ig-animated-btn" aria-label="Follow Guruji Palmistry on Instagram" title="Follow Guruji Palmistry on Instagram"><span class="ig-animated-icon"><i class="fa-brands fa-instagram" aria-hidden="true"></i></span><span class="ig-animated-label">Follow on Instagram</span></a>`);
